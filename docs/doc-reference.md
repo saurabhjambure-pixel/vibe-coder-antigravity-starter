@@ -101,33 +101,41 @@ The design is intentionally simple, relying on widely understood formats like Ma
 
 | Convention used in this repo | Official status | Notes |
 |---|---|---|
-| `.agents/skills/<name>/SKILL.md` | ✅ Canonical | Matches workspace scope path exactly |
-| `.agents/agents/<name>.yaml` | ⚠️ Community pattern | Official docs don't define a standard agent.yaml spec — this is an emerging convention common in the community but not yet in official docs |
-| `triggers:` list in SKILL.md frontmatter | ⚠️ Community extension | Not in the official spec. Description alone drives triggering. Kept here for clarity but may not be parsed by the engine |
-| `auto_load_skills:` in agent.yaml | ⚠️ Community pattern | Not documented officially. In practice, skills load semantically — this field serves as human-readable intent documentation |
-| `permissions:` block in agent.yaml | ⚠️ Community pattern | Real permissions are set in Antigravity's Settings UI (Agent Manager → Settings → Advanced), not via file |
-| `artifacts/` directory for structured JSON handoffs | ✅ Aligned with platform | Antigravity natively produces Artifacts; using a local `artifacts/` folder for inter-agent handoffs is architecturally sound |
+| `AGENTS.md` (or `GEMINI.md`) | ✅ Canonical | Project-wide workspace rules loaded automatically up the directory hierarchy |
+| `.agents/skills/<name>/SKILL.md` | ✅ Canonical | Matches workspace scope path exactly with semantic `description` triggers |
+| `.agents/hooks.json` | ✅ Canonical | Native lifecycle hooks (`PreToolUse`, `PostToolUse`, `Stop`) executing shell commands with JSON I/O |
+| `.agents/plugins/<name>/plugin.json` | ✅ Canonical | Deployable bundles containing skills, rules, hooks, and MCP servers |
+| `.agents/skills.json` | ✅ Canonical | Declarative JSON configuration for skill paths and inclusion/exclusion rules |
+| `.agents/agents/<name>.yaml` | ⚠️ Architecture Blueprint | In Antigravity, subagents are spawned dynamically (`invoke_subagent`, `define_subagent`) or via slash commands (`/teamwork-preview`, `/boost`). These YAML files serve as structured role definitions and prompt blueprints. |
+| `artifacts/` directory | ✅ Aligned with platform | Native Antigravity Artifacts (Markdown, JSON, interactive HTML Generative UI) |
 
 ---
 
-## Setting Permissions Correctly
+## Enforcing Permissions: Native Hooks vs UI Settings
 
-Unlike the `permissions:` block in `agent.yaml` (which is human documentation, not machine-enforced), real Antigravity permissions are configured in the UI:
+Antigravity provides two complementary layers of governance:
 
-1. Open **Agent Manager**
-2. Go to **Settings → Advanced Settings → Terminal**
-3. Set your **Terminal Command Auto Execution** policy:
-   - `Always Proceed` — agent runs commands without asking
-   - `Request Review` — agent asks before every command
-4. Configure **Allow List** and **Deny List** for specific commands
+### 1. UI Settings (Platform Layer)
+1. Open **Agent Manager / Settings**
+2. Configure **Tool Execution Policy**:
+   - `always-proceed` — agent runs commands without asking
+   - `request-review` — agent asks before every command
+   - `strict` — maximum restrictions
+   - `proceed-in-sandbox` — run commands inside isolated sandbox
+3. Set **Non-Workspace File Access** and **Internet Access Policy**.
 
-The Allow List is used primarily with the Off policy and represents a positive security model, meaning everything is forbidden unless expressly permitted.
+### 2. Lifecycle Hooks (`hooks.json` + `antigravity.yaml`) (Programmatic Layer)
+This repository implements Antigravity's native `PreToolUse` hook contract:
+- Whenever the agent calls `run_command`, Antigravity sends `{ "toolCall": { "name": "run_command", "args": { "CommandLine": "..." } } }` to `.agents/hooks/security_guard.py`.
+- The hook evaluates the command against `antigravity.yaml` allow/deny lists.
+- If denied, the hook returns `{"decision": "deny", "reason": "..."}`, blocking execution before it touches the machine.
 
 ---
 
 ## Further Reading
 
-- [Google Cloud Community: Building Custom Skills — 5 Practical Examples](https://medium.com/google-cloud/tutorial-getting-started-with-antigravity-skills-864041811e0d)
-- [learnwithcheer.com: How to Install and Create Agent Skills](https://learnwithcheer.com/blog/agents-skills-in-antigravity)
-- [rmyndharis/antigravity-skills](https://github.com/rmyndharis/antigravity-skills) — community collection of 300+ production skills
-- [Wikipedia: Google Antigravity](https://en.wikipedia.org/wiki/Google_Antigravity) — platform background and model support
+- [Official Documentation](https://antigravity.google/docs)
+- [Antigravity Skills Reference](https://antigravity.google/docs/skills)
+- [Antigravity Hooks Guide](https://antigravity.google/docs/hooks)
+- [Antigravity Plugins Guide](https://antigravity.google/docs/plugins)
+

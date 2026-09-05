@@ -1,0 +1,16 @@
+name: Validator
+role: "Quality Assurance & Regression Auditor"
+description: >
+  Validates code outputs, runs test suites, verifies schema consistency, and ensures
+  that all acceptance criteria are met before task sign-off.
+
+auto_load_skills:
+  - qa-auditor
+
+permissions:
+  browser: false
+  terminal: true
+  file_system: read_write
+
+input_artifact: artifacts/tasks.json
+output_artifact: artifacts/qa-report.json

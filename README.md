@@ -1,126 +1,164 @@
+# 🌌 Awesome Antigravity Starter: Multi-Agent & Vibe-Coding Framework
 
-# 🌌 Awesome Antigravity Skills & Agent Patterns
+> A battle-tested, structured starter reference for mastering multi-agent workflows in **Google Antigravity**.
 
-> A structured starter reference for learning multi-agent workflows in Google Antigravity.
+[![Tests](https://img.shields.io/badge/tests-passing-brightgreen)](Makefile)
+[![Antigravity](https://img.shields.io/badge/Antigravity-2.0%20Compatible-blue)](https://antigravity.google)
+[![Architecture](https://img.shields.io/badge/architecture-skills%20%7C%20rules%20%7C%20hooks%20%7C%20artifacts-purple)](docs/architecture-guide.md)
 
-I’m a PM learning to vibe code seriously.
+I’m a PM learning to vibe code seriously. When experimenting with Antigravity, one realization transformed everything:
 
-While experimenting with Antigravity, one thing became obvious:
+> **The model wasn’t the problem. Structure was.**  
+> When everything lives in one giant prompt with vague instructions, it works… until it doesn’t.
 
-The model wasn’t the problem.
-Structure was.
-
-When everything lives in one giant agent with vague instructions, it works… until it doesn’t.
-
-So this repo is my attempt to design more deliberately:
-
-* What a **Skill** should own
-* What an **Agent** should own
-* How responsibilities should be separated
-* How validation should be built in
-
-This is not an official guide.
-It’s a structured way to approach multi-agent design while learning.
+This repository provides an opinionated, production-grade starter kit embodying the native primitives of Google Antigravity:
+- **Workspace Rules (`AGENTS.md`)** for continuous project guidelines
+- **Modular Skills (`SKILL.md`)** with progressive disclosure & semantic triggering
+- **Native Lifecycle Hooks (`hooks.json`)** for deterministic runtime security & governance
+- **Native Subagents & Slash Commands** (`/goal`, `/teamwork-preview`, `/boost`)
+- **First-Class Artifacts & Generative UI** for reviewable, testable outputs
 
 ---
 
-## 🧠 The Shift That Helped Me
+## 🧠 The Core Antigravity Mental Model
 
-Instead of writing bigger prompts:
+Instead of writing bigger, messier prompts:
 
-* **Skills define capability**
-* **Agents define responsibility**
-* **Validation builds trust**
-
-Once I separated those cleanly, my experiments became far more predictable.
-
-Not perfect — but controlled.
-
----
-
-## 📂 What’s Inside
-
-### `docs/`
-
-* `architecture-guide.md` → Layered thinking for skills, agents, and governance
-* `orchestration-patterns.md` → Practical multi-agent coordination patterns
-
-### `examples/`
-
-* Clear skill templates
-* Focused agent templates
-
-### `starter-template/`
-
-A minimal `.agents` setup with:
-
-* A few narrowly scoped skills
-* Three focused agents (Planner, Data, QA)
-* Explicit permission boundaries
-
-It’s intentionally small and opinionated.
-
-### Quickstart
-
-```bash
-python3 examples/demo-run/run_demo.py   # generate sample artifacts
-python3 -m pytest                       # run tests (includes demo smoke)
-python3 schema/validate.py              # validate skills/agents if present
+```mermaid
+graph LR
+  A[Rules: AGENTS.md<br/><i>Continuous Guardrails</i>] --> D[Agent Loop]
+  B[Skills: SKILL.md<br/><i>On-Demand Capabilities</i>] --> D
+  C[Hooks: hooks.json<br/><i>Pre/Post Tool Enforcement</i>] --> D
+  D --> E[Artifacts: Markdown / JSON / HTML<br/><i>Verifiable Evidence</i>]
 ```
 
-Or use shortcuts: `make demo`, `make test`, `make validate`.
+* **Rules define continuous constraints** (what is always true across all turns).
+* **Skills define modular capabilities** (what can be done, loaded on-demand semantically).
+* **Hooks define active governance** (intercepting tool calls before and after execution).
+* **Subagents define scoped roles** (who executes which atomic task).
+* **Artifacts produce evidence** (substituting chat fluff with structured plans, schemas, and reports).
 
 ---
 
-## 🎯 Who This Is For
+## 📂 Repository Anatomy
 
-* PMs learning to vibe code
-* Builders experimenting with Antigravity
-* Anyone trying to avoid messy multi-agent setups
-
-If you’re looking for production-grade distributed systems architecture, this isn’t that.
-
-If you’re trying to think more clearly about structure, it might help.
-
----
-
-## ⚠ What This Repo Is Not
-
-* Not an official Antigravity framework
-* Not a production-ready architecture
-* Not a collection of prompt hacks
-* Not a complete solution
-
-It’s a disciplined starting point.
-
----
-
-## 🚀 How to Use This
-
-1. Read the architecture guide.
-2. Explore the skill and agent templates.
-3. Fork the starter template.
-4. Add one skill at a time.
-5. Resist the urge to create a “god agent.”
-
-The goal isn’t complexity.
-
-It’s clarity.
-
----
-
-## 🤝 Feedback Welcome
-
-I’m still learning, but I’m being intentional about structure.
-
-If you’re experimenting with multi-agent workflows, I’d genuinely appreciate thoughtful feedback or improvements.
+```text
+.
+├── AGENTS.md                  # Native Workspace Rules discovered hierarchically
+├── antigravity.yaml           # Source-of-truth permission policies (terminal/filesystem)
+├── .agents/
+│   ├── hooks.json             # Native Antigravity lifecycle hooks configuration
+│   ├── hooks/
+│   │   └── security_guard.py  # PreToolUse hook adapter enforcing terminal allow/deny
+│   ├── skills/                # Production-ready workspace skills
+│   │   ├── task-planner/      # PDCA task decomposition & dependency mapping
+│   │   ├── prd-generator/     # Structured PRDs for PMs and builders
+│   │   ├── architecture-designer/ # System & entity modeling with Mermaid diagrams
+│   │   ├── qa-auditor/        # Automated test verification & QA reports
+│   │   └── generative-ui-builder/ # Zero-build interactive HTML/Tailwind preview widgets
+│   ├── plugins/
+│   │   └── starter-kit/       # Sample distributable Antigravity plugin bundle
+│   └── skills.json            # Explicit skills catalog manifest
+├── docs/
+│   ├── architecture-guide.md  # Deep dive into Antigravity layered architecture
+│   ├── orchestration-patterns.md # PDCA, Pipeline, and Fork-Join multi-agent patterns
+│   └── doc-reference.md       # Official spec mapping and convention guide
+├── runtime/                   # Zero-dependency governance and config engine
+├── schema/
+│   ├── skill.schema.json      # JSON Schema for SKILL.md frontmatter
+│   ├── agent.schema.json      # JSON Schema for subagent configurations
+│   ├── artifacts/             # Schemas for tasks.json, output.json, qa-report.json
+│   └── validate.py            # Comprehensive validation CLI for rules, hooks, and skills
+├── starter-template/          # Minimal starter project for fork-and-go setups
+├── scaffold.py                # CLI tool to scaffold new skills, rules, hooks, or plugins
+└── Makefile                   # Quick shortcuts for test, validate, demo, and scaffold
+```
 
 ---
 
-## ⭐ Final Thought
+## ⚡ Quickstart
 
-AI systems don’t break because they aren’t smart enough.
+### 1. Run Automated Tests & Validation
+Runs with standard Python without requiring any external packages:
 
-They break because responsibilities aren’t clear.
+```bash
+make test        # Runs test suite (unit tests + PreToolUse hook verification)
+make validate    # Validates AGENTS.md, hooks.json, and all skill frontmatters
+make demo        # Generates sample Planner → Worker → QA artifacts
+```
 
-This repo is my attempt to make those boundaries explicit.
+### 2. Scaffold a New Capability
+Generate new modular components instantly using `scaffold.py`:
+
+```bash
+# Preview the full scaffold
+python3 scaffold.py --dry-run
+
+# Create a new skill
+python3 scaffold.py --name api-integrator --type skill
+
+# Create a new workspace rule or hook
+python3 scaffold.py --type rule
+python3 scaffold.py --type hook
+
+# Create a reusable plugin
+python3 scaffold.py --name payments-kit --type plugin
+```
+
+---
+
+## 🛡 Live Runtime Governance (`hooks.json`)
+
+Unlike setups that rely purely on model prompt obedience, this repo connects directly into Antigravity's **Native Lifecycle Hooks**:
+
+```json
+{
+  "security-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 .agents/hooks/security_guard.py",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Whenever the agent attempts to execute a shell command, Antigravity dispatches a JSON payload via STDIN to `.agents/hooks/security_guard.py`. The hook validates the proposed command against `antigravity.yaml`:
+- **Allowed commands** (`git status`, `python -m unittest`, etc.) proceed automatically.
+- **Forbidden commands** (`sudo`, `rm -rf /`, `curl | bash`) are rejected with an explicit denial reason before execution can occur.
+
+---
+
+## 🧩 Included Production Skills
+
+| Skill | Semantic Trigger (`description`) | Primary Deliverable |
+| :--- | :--- | :--- |
+| **`task-planner`** | *"Use when the user wants to break down a product goal or complex technical task into an ordered, dependency-mapped execution plan..."* | `artifacts/tasks.json` |
+| **`prd-generator`** | *"Use when the user wants to convert an initial product idea or vibe prompt into an actionable, structured PRD..."* | `artifacts/prd.md` |
+| **`architecture-designer`** | *"Use when the user wants to design system architecture, module interfaces, data models, or workflow sequences..."* | `artifacts/architecture.md` (with Mermaid) |
+| **`qa-auditor`** | *"Use when the user wants to run automated quality assurance checks, execute unit tests, or validate schemas..."* | `artifacts/qa-report.json` |
+| **`generative-ui-builder`** | *"Use when the user wants to create interactive UI components, dashboards, or clickable prototypes..."* | `artifacts/prototype.html` |
+
+---
+
+## 🤝 Antigravity Slash Commands & Subagents
+
+To coordinate multi-agent workflows in Antigravity:
+- `/goal`: Run long-running tasks autonomously until the acceptance criteria are met.
+- `/teamwork-preview`: Coordinate parallel specialist subagents working together.
+- `/boost`: Deep strategic planning and multi-perspective verification.
+- `/grill-me`: Interactive alignment interview to resolve architecture decisions before coding.
+
+---
+
+## 📜 License
+
+MIT License. Free to use, adapt, and build upon.

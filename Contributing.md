@@ -43,9 +43,9 @@ To contribute a new skill:
 ```markdown
 ---
 name: skill-name
-description: Clear, specific capability description.
-triggers:
-  - "explicit trigger phrase"
+description: >-
+  Use this skill when the user wants to [action/intent].
+  Describe the specific scenario, inputs, and structured outcome here.
 ---
 
 # Instructions
@@ -57,9 +57,9 @@ triggers:
 # Guardrails
 
 - Validation rules
-- Output format definition
+- Output format definition (JSON / Markdown / HTML)
 - Failure handling logic
-````
+```
 
 ---
 

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vibe-coder-antigravity-starter"
+version = "0.2.0"
+description = "A structured starter reference for learning multi-agent workflows in Google Antigravity"
+readme = "README.md"
+authors = [{ name = "Saurabh Ambure" }]
+requires-python = ">=3.10"
+dependencies = [
+    "pyyaml>=6.0.1",
+    "jsonschema>=4.20.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

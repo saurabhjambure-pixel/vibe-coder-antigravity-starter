@@ -2,8 +2,19 @@
 __pycache__/
 *.pyc
 
+# Local environment
+.venv/
+*.egg-info/
+
 # Local agent runtime logs
 .agents/*.log
 
+# Runtime artifacts (exclude generated demo files if needed)
+artifacts/*.json
+artifacts/*.md
+artifacts/*.html
+
 # OS cruft
 .DS_Store
+Thumbs.db
+

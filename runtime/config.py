@@ -18,10 +18,135 @@ from pathlib import Path
 try:
     import yaml
 except ImportError:
-    print("Missing dependency. Run:  pip install pyyaml")
-    sys.exit(1)
+    yaml = None
 
 from runtime.exceptions import ConfigLoadError
+
+
+import json
+
+def _parse_yaml_fallback(content: str) -> dict | list:
+    """Minimal zero-dependency YAML subset parser for antigravity.yaml."""
+    clean_lines = []
+    for raw_line in content.splitlines():
+        line = raw_line.rstrip()
+        in_quotes = False
+        clean_chars = []
+        for ch in line:
+            if ch in ('"', "'"):
+                in_quotes = not in_quotes
+            elif ch == '#' and not in_quotes:
+                break
+            clean_chars.append(ch)
+        stripped_line = "".join(clean_chars).rstrip()
+        if stripped_line.strip():
+            clean_lines.append((len(stripped_line) - len(stripped_line.lstrip()), stripped_line.strip()))
+
+    if not clean_lines:
+        return {}
+
+    first_indent, first_line = clean_lines[0]
+    if first_line.startswith("- "):
+        # Top-level list
+        return [line[2:].strip().strip('"').strip("'") for _, line in clean_lines if line.startswith("- ")]
+
+    root: dict = {}
+    stack: list[tuple[int, dict | list]] = [(-1, root)]
+    current_key = None
+
+    multiline_key = None
+    multiline_folded = True
+    multiline_indent = None
+    multiline_lines = []
+    multiline_parent = None
+
+    for indent, stripped in clean_lines:
+        if multiline_key is not None:
+            if multiline_indent is None:
+                multiline_indent = indent
+            if indent >= multiline_indent:
+                multiline_lines.append(stripped)
+                continue
+            else:
+                joined = (" ".join(multiline_lines) if multiline_folded else "\n".join(multiline_lines)).strip()
+                if isinstance(multiline_parent, dict):
+                    multiline_parent[multiline_key] = joined
+                multiline_key = None
+                multiline_lines = []
+                multiline_indent = None
+
+        while len(stack) > 1 and indent <= stack[-1][0]:
+            stack.pop()
+
+        parent_indent, parent_container = stack[-1]
+
+        if stripped.startswith("- "):
+            val = stripped[2:].strip().strip('"').strip("'")
+            if isinstance(parent_container, list):
+                parent_container.append(val)
+            elif isinstance(parent_container, dict):
+                if not parent_container and len(stack) > 1 and current_key:
+                    grandparent = stack[-2][1]
+                    new_list = [val]
+                    if isinstance(grandparent, dict):
+                        grandparent[current_key] = new_list
+                    stack[-1] = (parent_indent, new_list)
+                elif current_key:
+                    new_list = [val]
+                    parent_container[current_key] = new_list
+                    stack.append((indent, new_list))
+        elif ":" in stripped:
+            k, _, v = stripped.partition(":")
+            k = k.strip().strip('"').strip("'")
+            v = v.strip()
+
+            if v in (">", ">-", "|", "|-"):
+                multiline_key = k
+                multiline_folded = v.startswith(">")
+                multiline_lines = []
+                multiline_indent = None
+                multiline_parent = parent_container
+                current_key = k
+            elif not v:
+                new_dict: dict = {}
+                if isinstance(parent_container, dict):
+                    parent_container[k] = new_dict
+                stack.append((indent, new_dict))
+                current_key = k
+            else:
+                if v.startswith("[") and v.endswith("]"):
+                    try:
+                        val = json.loads(v)
+                    except Exception:
+                        items = [x.strip().strip('"').strip("'") for x in v[1:-1].split(",") if x.strip()]
+                        val = items
+                elif v.startswith("[") and not v.endswith("]"):
+                    raise ValueError(f"YAML parse error: unclosed flow sequence '{v}'")
+                elif ":" in v:
+                    raise ValueError(f"YAML parse error: invalid syntax '{v}'")
+                else:
+                    val_str = v.strip('"').strip("'")
+                    lowered = val_str.lower()
+                    if lowered == "true":
+                        val = True
+                    elif lowered == "false":
+                        val = False
+                    elif val_str.isdigit():
+                        val = int(val_str)
+                    else:
+                        val = val_str
+
+                if isinstance(parent_container, dict):
+                    parent_container[k] = val
+                current_key = k
+        else:
+            raise ValueError(f"YAML parse error: unexpected token '{stripped}'")
+
+    if multiline_key is not None and isinstance(multiline_parent, dict):
+        joined = (" ".join(multiline_lines) if multiline_folded else "\n".join(multiline_lines)).strip()
+        multiline_parent[multiline_key] = joined
+
+    return root
 
 
 # ── Dataclasses ───────────────────────────────────────────────────────────────
@@ -88,10 +213,17 @@ def load_config(config_path: Path | None = None) -> RuntimeConfig:
     if not config_path.exists():
         raise ConfigLoadError(path_str, "file not found")
 
-    try:
-        raw = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as e:
-        raise ConfigLoadError(path_str, f"YAML parse error: {e}")
+    text = config_path.read_text(encoding="utf-8")
+    if yaml is not None:
+        try:
+            raw = yaml.safe_load(text)
+        except yaml.YAMLError as e:
+            raise ConfigLoadError(path_str, f"YAML parse error: {e}")
+    else:
+        try:
+            raw = _parse_yaml_fallback(text)
+        except Exception as e:
+            raise ConfigLoadError(path_str, f"YAML parse error: {e}")
 
     if not isinstance(raw, dict):
         raise ConfigLoadError(path_str, "top-level value must be a YAML mapping")

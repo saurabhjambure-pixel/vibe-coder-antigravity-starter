@@ -217,19 +217,77 @@ def make_readme(project_name: str) -> str:
     """)
 
 
+def make_agents_md(project_name: str) -> str:
+    return textwrap.dedent(f"""\
+        # Workspace Rules (`AGENTS.md`)
+
+        Project: {project_name}
+
+        ## Core Operational Rules
+        1. **Artifact-First**: Never output plans or execution steps only as chat text. Always produce structured Markdown or JSON artifacts.
+        2. **Deterministic Validation**: Always verify code changes with tests or schema validation before concluding.
+        3. **Security & Governance**: Adhere strictly to the declared permissions in `.agents/hooks.json` and `antigravity.yaml`.
+        4. **Role Separation**: Planners decompose; specialists implement; QA audits.
+    """)
+
+
+def make_hooks_json() -> str:
+    return textwrap.dedent("""\
+        {
+          "security-guard": {
+            "enabled": true,
+            "PreToolUse": [
+              {
+                "matcher": "run_command",
+                "hooks": [
+                  {
+                    "type": "command",
+                    "command": "python3 .agents/hooks/security_guard.py",
+                    "timeout": 15
+                  }
+                ]
+              }
+            ]
+          }
+        }
+    """)
+
+
+def make_plugin_json(name: str) -> str:
+    return textwrap.dedent(f"""\
+        {{
+          "name": "{name}",
+          "description": "Custom Antigravity plugin for {name}"
+        }}
+    """)
+
+
 # ── Template sets ─────────────────────────────────────────────────────────────
 
 TEMPLATES = {
-    "full": "Complete Planner → Worker → QA multi-agent scaffold (recommended for new projects)",
+    "full": "Complete Planner → Worker → QA scaffold with rules and lifecycle hooks",
     "minimal": "Bare minimum: one skill + one agent",
     "skill": "A single new skill (use with --name)",
     "agent": "A single new agent (use with --name)",
+    "rule": "Workspace AGENTS.md rules file",
+    "hook": "Antigravity lifecycle hook (hooks.json)",
+    "plugin": "A reusable Antigravity plugin bundle (use with --name)",
 }
 
 
 def full_scaffold(root: Path, project_name: str) -> list[FileSpec]:
-    """The complete Planner → Worker → QA scaffold."""
+    """The complete Planner → Worker → QA scaffold with rules and hooks."""
     return [
+        FileSpec(
+            path=root / "AGENTS.md",
+            content=make_agents_md(project_name),
+            description="Workspace rules (AGENTS.md)",
+        ),
+        FileSpec(
+            path=root / ".agents" / "hooks.json",
+            content=make_hooks_json(),
+            description="Antigravity lifecycle hooks configuration",
+        ),
         FileSpec(
             path=root / ".agents" / "skills" / "task-planner" / "SKILL.md",
             content=make_skill_md(
@@ -346,6 +404,42 @@ def single_agent_scaffold(root: Path, name: str) -> list[FileSpec]:
     ]
 
 
+def single_rule_scaffold(root: Path, name: str = "") -> list[FileSpec]:
+    return [
+        FileSpec(
+            path=root / "AGENTS.md",
+            content=make_agents_md(name or "Antigravity Project"),
+            description="Workspace rules (AGENTS.md)",
+        ),
+    ]
+
+
+def single_hook_scaffold(root: Path) -> list[FileSpec]:
+    return [
+        FileSpec(
+            path=root / ".agents" / "hooks.json",
+            content=make_hooks_json(),
+            description="Antigravity lifecycle hooks configuration",
+        ),
+    ]
+
+
+def single_plugin_scaffold(root: Path, name: str) -> list[FileSpec]:
+    slug = name.lower().replace(" ", "-")
+    return [
+        FileSpec(
+            path=root / ".agents" / "plugins" / slug / "plugin.json",
+            content=make_plugin_json(slug),
+            description=f"Plugin manifest: {slug}",
+        ),
+        FileSpec(
+            path=root / ".agents" / "plugins" / slug / "rules" / "AGENTS.md",
+            content=f"# Plugin Rules — {slug}\n\nSpecific guidelines when {slug} is enabled.\n",
+            description=f"Plugin rules for {slug}",
+        ),
+    ]
+
+
 # ── Dry-run renderer ──────────────────────────────────────────────────────────
 
 def render_dry_run(files: list[FileSpec], root: Path) -> None:
@@ -431,7 +525,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--type",
-        choices=["skill", "agent"],
+        choices=["skill", "agent", "rule", "hook", "plugin"],
         help="What to scaffold when using --name",
     )
     parser.add_argument(
@@ -467,6 +561,14 @@ def main() -> None:
     if args.name and args.type:
         if args.type == "skill":
             files = single_skill_scaffold(root, args.name)
+        elif args.type == "agent":
+            files = single_agent_scaffold(root, args.name)
+        elif args.type == "rule":
+            files = single_rule_scaffold(root, args.name)
+        elif args.type == "hook":
+            files = single_hook_scaffold(root)
+        elif args.type == "plugin":
+            files = single_plugin_scaffold(root, args.name)
         else:
             files = single_agent_scaffold(root, args.name)
     elif args.template == "full":
@@ -481,6 +583,14 @@ def main() -> None:
         if not args.name:
             parser.error("--template agent requires --name")
         files = single_agent_scaffold(root, args.name)
+    elif args.template == "rule":
+        files = single_rule_scaffold(root, args.name or project_name)
+    elif args.template == "hook":
+        files = single_hook_scaffold(root)
+    elif args.template == "plugin":
+        if not args.name:
+            parser.error("--template plugin requires --name")
+        files = single_plugin_scaffold(root, args.name)
     else:
         files = full_scaffold(root, project_name)
 

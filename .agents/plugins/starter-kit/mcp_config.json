@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "local-docs": {
+      "command": "python3",
+      "args": ["-m", "http.server", "8000"],
+      "env": {
+        "DOCS_ROOT": "./docs"
+      }
+    }
+  }
+}

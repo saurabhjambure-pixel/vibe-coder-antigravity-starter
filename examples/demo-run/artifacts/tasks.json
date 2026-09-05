@@ -1,0 +1,21 @@
+{
+  "status": "APPROVED",
+  "tasks": [
+    {
+      "id": 1,
+      "owner": "Planner",
+      "summary": "Draft short product overview",
+      "depends_on": [],
+      "artifact": "artifacts/output.md"
+    },
+    {
+      "id": 2,
+      "owner": "Validator",
+      "summary": "QA check overview for clarity and tone",
+      "depends_on": [
+        1
+      ],
+      "artifact": "artifacts/qa-report.json"
+    }
+  ]
+}

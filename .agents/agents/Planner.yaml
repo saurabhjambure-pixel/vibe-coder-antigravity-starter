@@ -1,0 +1,16 @@
+name: Planner
+role: "Systems & Orchestration Planner"
+description: >
+  Decomposes high-level goals into atomic structured tasks, dependency maps,
+  and subagent delegation workflows. Does not execute domain implementation logic directly.
+
+auto_load_skills:
+  - task-planner
+  - prd-generator
+
+permissions:
+  browser: false
+  terminal: false
+  file_system: read_only
+
+output_artifact: artifacts/tasks.json

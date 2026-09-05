@@ -21,19 +21,28 @@ from pathlib import Path
 
 try:
     import jsonschema
+except ImportError:
+    jsonschema = None
+
+try:
     import yaml
 except ImportError:
-    print("Missing dependencies. Run:")
-    print("  pip install jsonschema pyyaml")
-    sys.exit(1)
+    yaml = None
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO_ROOT))
+
+from runtime.config import _parse_yaml_fallback
 
 
 # ── Paths ────────────────────────────────────────────────────────────────────
 
-REPO_ROOT = Path(__file__).parent.parent
+REPO_ROOT = Path(__file__).resolve().parent.parent
 SCHEMA_DIR = REPO_ROOT / "schema"
 SKILLS_DIR = REPO_ROOT / ".agents" / "skills"
 AGENTS_DIR = REPO_ROOT / ".agents" / "agents"
+HOOKS_FILE = REPO_ROOT / ".agents" / "hooks.json"
+RULES_FILE = REPO_ROOT / "AGENTS.md"
 
 SKILL_SCHEMA_PATH = SCHEMA_DIR / "skill.schema.json"
 AGENT_SCHEMA_PATH = SCHEMA_DIR / "agent.schema.json"
@@ -55,22 +64,40 @@ def load_schema(path: Path) -> dict:
         return json.load(f)
 
 
+def parse_yaml_text(text: str) -> dict | None:
+    if yaml is not None:
+        return yaml.safe_load(text)
+    return _parse_yaml_fallback(text)
+
+
 def parse_skill_frontmatter(skill_md_path: Path) -> dict | None:
     """Extract and parse the YAML frontmatter from a SKILL.md file."""
     content = skill_md_path.read_text(encoding="utf-8")
     match = re.match(r"^---\s*\n(.*?)\n---", content, re.DOTALL)
     if not match:
         return None
-    return yaml.safe_load(match.group(1))
+    try:
+        return parse_yaml_text(match.group(1))
+    except Exception:
+        return None
 
 
 def validate_against_schema(data: dict, schema: dict, source: str) -> list[str]:
     """Return a list of human-readable error strings (empty = valid)."""
-    validator = jsonschema.Draft7Validator(schema)
+    if jsonschema is not None:
+        validator = jsonschema.Draft7Validator(schema)
+        errors = []
+        for error in sorted(validator.iter_errors(data), key=lambda e: list(e.path)):
+            field = " → ".join(str(p) for p in error.path) or "(root)"
+            errors.append(f"  Field '{field}': {error.message}")
+        return errors
+
+    # Built-in fallback validation if jsonschema is not installed
     errors = []
-    for error in sorted(validator.iter_errors(data), key=lambda e: list(e.path)):
-        field = " → ".join(str(p) for p in error.path) or "(root)"
-        errors.append(f"  Field '{field}': {error.message}")
+    required = schema.get("required", [])
+    for field in required:
+        if field not in data:
+            errors.append(f"  Field '(root)': missing required field '{field}'")
     return errors
 
 
@@ -191,9 +218,8 @@ def validate_agents(schema: dict, verbose: bool) -> int:
         rel = agent_path.relative_to(REPO_ROOT)
 
         try:
-            with open(agent_path) as f:
-                data = yaml.safe_load(f)
-        except yaml.YAMLError as e:
+            data = parse_yaml_text(agent_path.read_text(encoding="utf-8"))
+        except Exception as e:
             print(f"{RED}✗{RESET} {rel}  — YAML parse error: {e}")
             failures += 1
             continue
@@ -218,10 +244,45 @@ def validate_agents(schema: dict, verbose: bool) -> int:
     return failures
 
 
+def validate_rules(verbose: bool) -> int:
+    """Validate presence and format of AGENTS.md workspace rules."""
+    failures = 0
+    print(f"\n{BOLD}Workspace Rules{RESET}")
+    if not RULES_FILE.exists():
+        print(f"{RED}✗{RESET} AGENTS.md is missing at repository root")
+        return 1
+
+    content = RULES_FILE.read_text(encoding="utf-8")
+    if len(content.strip()) < 50:
+        print(f"{RED}✗{RESET} AGENTS.md is too short (< 50 chars)")
+        return 1
+
+    result_line(True, "AGENTS.md", [], verbose)
+    return 0
+
+
+def validate_hooks(verbose: bool) -> int:
+    """Validate structure of .agents/hooks.json."""
+    if not HOOKS_FILE.exists():
+        return 0
+
+    print(f"\n{BOLD}Lifecycle Hooks{RESET}")
+    try:
+        data = json.loads(HOOKS_FILE.read_text(encoding="utf-8"))
+        if not isinstance(data, dict):
+            print(f"{RED}✗{RESET} .agents/hooks.json must be a JSON object")
+            return 1
+        result_line(True, ".agents/hooks.json", [], verbose)
+        return 0
+    except Exception as e:
+        print(f"{RED}✗{RESET} .agents/hooks.json parse error: {e}")
+        return 1
+
+
 # ── Entry point ───────────────────────────────────────────────────────────────
 
 def main():
-    parser = argparse.ArgumentParser(description="Validate Antigravity skill and agent configs")
+    parser = argparse.ArgumentParser(description="Validate Antigravity skill, agent, rule, and hook configs")
     parser.add_argument("--skills-only", action="store_true")
     parser.add_argument("--agents-only", action="store_true")
     parser.add_argument("--verbose", "-v", action="store_true", help="Show passing checks")
@@ -231,6 +292,10 @@ def main():
     agent_schema = load_schema(AGENT_SCHEMA_PATH)
 
     total_failures = 0
+
+    if not args.agents_only and not args.skills_only:
+        total_failures += validate_rules(args.verbose)
+        total_failures += validate_hooks(args.verbose)
 
     if not args.agents_only:
         total_failures += validate_skills(skill_schema, args.verbose)

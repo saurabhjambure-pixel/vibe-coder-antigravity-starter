@@ -189,16 +189,15 @@ Restricting permissions:
 - Reduces misuse
 - Simplifies debugging
 
-## Runtime Sandbox (new)
+## Native Lifecycle Hooks & Runtime Governance
 
-If you want the repo’s examples to actually enforce the above boundaries, load `antigravity.yaml` with the lightweight Python runtime in `runtime/`. It:
-- Parses `execution_mode`, terminal allow/deny, filesystem allow/deny, and governance flags.
-- Exposes helpers for command gating and path checks.
-- Ships with pytest coverage in `tests/test_runtime` so you can extend rules safely.
+Antigravity 2.0 supports native lifecycle interception via `.agents/hooks.json`.
+Instead of relying on prompt compliance, the platform calls external commands on specific lifecycle events:
+- **`PreToolUse`**: Intercepts `run_command` steps before execution. Receives the proposed command as JSON via STDIN and enforces allow/deny policies from `antigravity.yaml`.
+- **`PostToolUse`**: Cleans up or logs outputs.
+- **`Stop`**: Blocks premature termination if required validation artifacts have not yet been produced.
 
-Opt-in/out:
-- **Use it** when you want reproducible guardrails for demos or teaching.
-- **Skip it** if you’re only reading patterns—nothing else depends on it.
+This provides machine-enforced governance that guarantees security boundaries cannot be hallucinated or bypassed.
 
 ---
 
