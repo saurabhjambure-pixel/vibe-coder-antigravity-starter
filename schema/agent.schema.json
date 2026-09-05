@@ -86,6 +86,13 @@
   "oneOf": [
     { "required": ["input_artifact"], "not": { "required": ["input_artifacts"] } },
     { "required": ["input_artifacts"], "not": { "required": ["input_artifact"] } },
-    { "not": { "required": ["input_artifact"] }, "not": { "required": ["input_artifacts"] } }
+    {
+      "not": {
+        "anyOf": [
+          { "required": ["input_artifact"] },
+          { "required": ["input_artifacts"] }
+        ]
+      }
+    }
   ]
 }
