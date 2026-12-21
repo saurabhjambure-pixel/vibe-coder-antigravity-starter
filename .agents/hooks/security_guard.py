@@ -67,11 +67,15 @@ def evaluate_command(command: str) -> dict:
                 "reason": str(e.reason or "Command denied by antigravity.yaml policy."),
             }
     except Exception as e:
-        # If runtime engine fails to load (e.g. missing yaml), fall back to built-in guards
+        # If the runtime engine fails to load (e.g. missing pyyaml), fail closed:
+        # hard-deny the critical patterns and ask the user about everything else.
         allowed, reason = fallback_check_command(command)
         if not allowed:
             return {"decision": "deny", "reason": reason}
-        return {"decision": "allow"}
+        return {
+            "decision": "ask",
+            "reason": f"Security policy could not be loaded ({e}); please confirm this command.",
+        }
 
 def main():
     try:

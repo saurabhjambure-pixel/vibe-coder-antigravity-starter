@@ -15,7 +15,7 @@ This repository provides an opinionated, production-grade starter kit embodying 
 - **Workspace Rules (`AGENTS.md`)** for continuous project guidelines
 - **Modular Skills (`SKILL.md`)** with progressive disclosure & semantic triggering
 - **Native Lifecycle Hooks (`hooks.json`)** for deterministic runtime security & governance
-- **Native Subagents & Slash Commands** (`/goal`, `/teamwork-preview`, `/boost`)
+- **Native Subagents & Slash Commands** (`/goal`, `/teamwork`, `/swarm`, `/agents`, `/boost`, `/learn`)
 - **First-Class Artifacts & Generative UI** for reviewable, testable outputs
 
 ---
@@ -47,6 +47,10 @@ graph LR
 ├── AGENTS.md                  # Native Workspace Rules discovered hierarchically
 ├── antigravity.yaml           # Source-of-truth permission policies (terminal/filesystem)
 ├── .agents/
+│   ├── agents/                # Native custom agents & subagents (.md) + legacy .yaml blueprints
+│   │   ├── planner.md         # Systems & orchestration planner agent
+│   │   ├── implementer.md     # Domain implementation & UI prototype agent
+│   │   └── validator.md       # QA & regression verification agent
 │   ├── hooks.json             # Native Antigravity lifecycle hooks configuration
 │   ├── hooks/
 │   │   └── security_guard.py  # PreToolUse hook adapter enforcing terminal allow/deny
@@ -121,7 +125,7 @@ Unlike setups that rely purely on model prompt obedience, this repo connects dir
         "hooks": [
           {
             "type": "command",
-            "command": "python3 .agents/hooks/security_guard.py",
+            "command": "python3 hooks/security_guard.py",
             "timeout": 15
           }
         ]
@@ -151,11 +155,14 @@ Whenever the agent attempts to execute a shell command, Antigravity dispatches a
 
 ## 🤝 Antigravity Slash Commands & Subagents
 
-To coordinate multi-agent workflows in Antigravity:
+To coordinate multi-agent workflows and manage customizations in Antigravity:
 - `/goal`: Run long-running tasks autonomously until the acceptance criteria are met.
-- `/teamwork-preview`: Coordinate parallel specialist subagents working together.
+- `/teamwork`: Coordinate parallel specialist subagents working together.
+- `/swarm`: Launch a shared-board multi-agent swarm with dedicated worker roles.
+- `/agents`: Inspect, select, and manage custom agents and subagents.
 - `/boost`: Deep strategic planning and multi-perspective verification.
-- `/grill-me`: Interactive alignment interview to resolve architecture decisions before coding.
+- `/grill-me`: Interactive alignment interview to resolve design decisions before coding.
+- `/learn`: Capture session corrections and patterns into reusable rules or skills.
 
 ---
 

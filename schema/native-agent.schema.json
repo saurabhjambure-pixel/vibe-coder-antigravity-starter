@@ -1,0 +1,90 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/saurabhj_ambure/vibe-coder-antigravity-starter/schema/native-agent.schema.json",
+  "title": "Antigravity Custom Agent Markdown Frontmatter",
+  "description": "Validates YAML frontmatter in native Antigravity custom agent files (.agents/agents/<name>.md or .agents/agents/<name>/agent.md).",
+  "type": "object",
+  "required": ["name", "description"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Unique agent identifier (e.g. planner, validator, code-auditor).",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*$",
+      "minLength": 2,
+      "maxLength": 60
+    },
+    "description": {
+      "type": "string",
+      "description": "Delegation summary used by the primary agent or planner to decide when to invoke this agent.",
+      "minLength": 20,
+      "maxLength": 1000
+    },
+    "model": {
+      "type": "string",
+      "description": "Execution model tier (e.g. inherit, flash, pro) or explicit model identifier.",
+      "minLength": 2,
+      "maxLength": 80
+    },
+    "tools": {
+      "type": "array",
+      "description": "Explicit list of built-in or MCP tools permitted for this agent.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "skills": {
+      "type": "array",
+      "description": "Paths to skill directories or SKILL.md files (relative to the agent file, or '//'-prefixed repo-root paths).",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "rules": {
+      "type": "array",
+      "description": "Optional paths to additional rule files.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "agents": {
+      "type": "array",
+      "description": "Optional paths to child subagent definitions.",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    },
+    "mainAgent": {
+      "type": "boolean",
+      "description": "Whether this agent can be selected as a primary chat agent in the Antigravity UI/CLI."
+    },
+    "subagent": {
+      "type": "boolean",
+      "description": "Whether this agent can be spawned as a subagent via invoke_subagent."
+    },
+    "excludeDefaultComponents": {
+      "type": "boolean",
+      "description": "When true, omits default system prompt components and default tool sets."
+    },
+    "commandExecutionPolicy": {
+      "type": "string",
+      "description": "Auto-execution policy for shell commands run by this agent.",
+      "enum": ["off", "auto", "eager", "sandbox"]
+    },
+    "mcpServers": {
+      "description": "Agent-scoped MCP server definitions.",
+      "oneOf": [
+        { "type": "array", "items": { "type": "object" } },
+        { "type": "object" }
+      ]
+    }
+  }
+}

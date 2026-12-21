@@ -2,7 +2,7 @@
 # .git/hooks/pre-commit
 #
 # Runs schema validation before every commit.
-# Blocks commits that introduce invalid SKILL.md or agent.yaml files.
+# Blocks commits that introduce invalid SKILL.md or agent (.md / .yaml) files.
 #
 # Installation (run once from repo root):
 #   cp schema/pre-commit-hook.sh .git/hooks/pre-commit
@@ -20,7 +20,7 @@ VALIDATE="$REPO_ROOT/schema/validate.py"
 CHANGED=$(git diff --cached --name-only)
 
 SKILL_CHANGED=$(echo "$CHANGED" | grep -E '\.agents/skills/.+/SKILL\.md' || true)
-AGENT_CHANGED=$(echo "$CHANGED" | grep -E '\.agents/agents/.+\.yaml' || true)
+AGENT_CHANGED=$(echo "$CHANGED" | grep -E '\.agents/agents/.+\.(md|yaml)' || true)
 
 if [ -z "$SKILL_CHANGED" ] && [ -z "$AGENT_CHANGED" ]; then
   exit 0

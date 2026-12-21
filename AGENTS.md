@@ -51,5 +51,5 @@ These rules are automatically loaded by Google Antigravity across all conversati
 When handling complex or multi-faceted user requests:
 1. **Plan First**: Adopt the PDCA pattern (Plan → Do → Check → Act). Decompose goals into atomic subtasks with assigned roles.
 2. **Specialist Separation**: Keep planner, implementer, and validator responsibilities distinct.
-3. **Subagent Delegation**: Use Antigravity native subagents (`invoke_subagent` or slash commands like `/goal`, `/teamwork-preview`, `/boost`) when executing parallel or isolated tasks.
+3. **Subagent Delegation**: Use Antigravity native subagents (`invoke_subagent`, custom agents in `.agents/agents/*.md`, or slash commands like `/goal`, `/teamwork`, `/swarm`, `/agents`, `/boost`) when executing parallel or isolated tasks.
 4. **Independent QA**: Have QA validate outputs against acceptance criteria before declaring a task complete.

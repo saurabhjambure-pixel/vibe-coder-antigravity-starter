@@ -57,6 +57,31 @@
       "maxItems": 8,
       "uniqueItems": true,
       "examples": [["data", "validation", "finance"]]
+    },
+    "disable-slash-command": {
+      "type": "boolean",
+      "description": "Official Antigravity field. When true, hides the skill from the '/' slash menu and disables manual '/<skill-name>' invocation while still allowing autonomous model discovery."
+    },
+    "user-invocable": {
+      "type": "boolean",
+      "description": "Official Antigravity field. When false, hides the skill from the interactive '/' slash menu while permitting autonomous model invocation."
+    },
+    "allowed-tools": {
+      "description": "Optional list or space-separated string of tool names pre-approved when this skill is active.",
+      "oneOf": [
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        {
+          "type": "string",
+          "minLength": 1
+        }
+      ]
     }
   }
 }

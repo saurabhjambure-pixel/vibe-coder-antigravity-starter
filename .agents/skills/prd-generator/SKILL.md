@@ -28,7 +28,7 @@ Helps Product Managers and Vibe Coders transform unstructured product concepts i
    - Out of Scope (Explicit boundaries)
 4. **Data Models & Technical Constraints**: Define expected data inputs, storage needs, and third-party APIs.
 5. **Acceptance Criteria**: Express criteria in Gherkin syntax (`Given/When/Then`) to enable automated testing by downstream agents.
-6. **Generate Artifact**: Output the document as `artifacts/prd.md` following [references/prd_template.md](./references/prd_template.md).
+6. **Generate Artifact**: Tag the document `[DRAFT]`, `[IN-REVIEW]`, `[APPROVED]`, or `[REVISED]` and output to `artifacts/prd.md` (or `<appDataDir>/brain/<conversation-id>/prd.md`) following [references/prd_template.md](./references/prd_template.md).
 
 ## Output Format
 

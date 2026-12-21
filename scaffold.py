@@ -134,6 +134,52 @@ def make_skill_test_py(name: str) -> str:
     """)
 
 
+def make_agent_md(
+    name: str,
+    description: str = "",
+    skills: list[str] = None,
+    tools: list[str] = None,
+    policy: str = "sandbox",
+    main_agent: bool = False,
+) -> str:
+    """Generate a native Antigravity custom agent Markdown file with YAML frontmatter."""
+    slug = name.lower().replace(" ", "-")
+    title = name.replace("-", " ").title()
+    desc = description or (
+        f"Specialized {title} agent that handles scoped domain tasks and produces "
+        "structured, verifiable artifacts."
+    )
+    skill_paths = skills or [f"../skills/{slug}"]
+    tool_list = tools or ["read_file", "edit_file", "write_file", "send_message"]
+    skills_yaml = "\n".join(f"  - {s}" for s in skill_paths)
+    tools_yaml = "\n".join(f"  - {t}" for t in tool_list)
+    main_flag = "true" if main_agent else "false"
+    return textwrap.dedent(f"""\
+        ---
+        name: {slug}
+        description: >-
+          {desc}
+        model: inherit
+        mainAgent: {main_flag}
+        subagent: true
+        commandExecutionPolicy: {policy}
+        excludeDefaultComponents: false
+        tools:
+        {tools_yaml}
+        skills:
+        {skills_yaml}
+        ---
+
+        # {title} Agent
+
+        You are a specialized **{title}** agent. Focus strictly on your assigned scope and produce structured, reviewable artifacts.
+
+        ## Guardrails
+        - Adhere to workspace rules in `AGENTS.md` and permission limits in `antigravity.yaml`.
+        - Report exact modified paths, symbols, and observed verification results via `send_message`.
+    """)
+
+
 def make_agent_yaml(name: str, role: str = "", skills: list[str] = None) -> str:
     role = role or f"{name.replace('-', ' ').title()} Specialist"
     skills_list = "\n".join(f"  - {s}" for s in (skills or [name.lower().replace(' ', '-')]))
@@ -242,7 +288,7 @@ def make_hooks_json() -> str:
                 "hooks": [
                   {
                     "type": "command",
-                    "command": "python3 .agents/hooks/security_guard.py",
+                    "command": "python3 hooks/security_guard.py",
                     "timeout": 15
                   }
                 ]
@@ -319,14 +365,28 @@ def full_scaffold(root: Path, project_name: str) -> list[FileSpec]:
             description="QA skill local test",
         ),
         FileSpec(
-            path=root / ".agents" / "agents" / "Planner.yaml",
-            content=make_agent_yaml("Planner", "Project Orchestrator", ["task-planner"]),
-            description="Planner agent",
+            path=root / ".agents" / "agents" / "planner.md",
+            content=make_agent_md(
+                "planner",
+                "Systems planner that decomposes goals into dependency-mapped tasks without executing implementation logic.",
+                skills=["../skills/task-planner"],
+                tools=["read_file", "write_file", "invoke_subagent", "manage_subagents", "send_message", "update_steps"],
+                policy="off",
+                main_agent=True,
+            ),
+            description="Planner custom agent",
         ),
         FileSpec(
-            path=root / ".agents" / "agents" / "QA-Validator.yaml",
-            content=make_agent_yaml("QA-Validator", "Quality Assurance Lead", ["logic-sanity-check"]),
-            description="QA agent",
+            path=root / ".agents" / "agents" / "validator.md",
+            content=make_agent_md(
+                "validator",
+                "Quality assurance auditor that runs tests, verifies schemas, and emits qa-report.json.",
+                skills=["../skills/logic-sanity-check"],
+                tools=["read_file", "write_file", "run_command", "send_message"],
+                policy="sandbox",
+                main_agent=False,
+            ),
+            description="Validator custom agent",
         ),
         FileSpec(
             path=root / "artifacts" / ".gitkeep",
@@ -360,9 +420,14 @@ def minimal_scaffold(root: Path, project_name: str) -> list[FileSpec]:
             description="Starter skill local test",
         ),
         FileSpec(
-            path=root / ".agents" / "agents" / "My-Agent.yaml",
-            content=make_agent_yaml("My-Agent", "Specialist", ["my-skill"]),
-            description="Starter agent",
+            path=root / ".agents" / "agents" / "my-agent.md",
+            content=make_agent_md(
+                "my-agent",
+                "Specialist agent scoped to my-skill tasks and structured artifact output.",
+                skills=["../skills/my-skill"],
+                main_agent=True,
+            ),
+            description="Starter custom agent",
         ),
         FileSpec(
             path=root / "artifacts" / ".gitkeep",
@@ -394,12 +459,12 @@ def single_skill_scaffold(root: Path, name: str) -> list[FileSpec]:
 
 
 def single_agent_scaffold(root: Path, name: str) -> list[FileSpec]:
-    pascal = name.replace("-", " ").title().replace(" ", "-")
+    slug = name.lower().replace(" ", "-")
     return [
         FileSpec(
-            path=root / ".agents" / "agents" / f"{pascal}.yaml",
-            content=make_agent_yaml(pascal),
-            description=f"Agent: {pascal}",
+            path=root / ".agents" / "agents" / f"{slug}.md",
+            content=make_agent_md(slug),
+            description=f"Custom agent: {slug}",
         ),
     ]
 

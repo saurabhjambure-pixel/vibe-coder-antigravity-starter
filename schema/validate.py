@@ -46,6 +46,8 @@ RULES_FILE = REPO_ROOT / "AGENTS.md"
 
 SKILL_SCHEMA_PATH = SCHEMA_DIR / "skill.schema.json"
 AGENT_SCHEMA_PATH = SCHEMA_DIR / "agent.schema.json"
+NATIVE_AGENT_SCHEMA_PATH = SCHEMA_DIR / "native-agent.schema.json"
+MAX_SKILL_BYTES = 24_000
 
 
 # ── ANSI colours ─────────────────────────────────────────────────────────────
@@ -70,16 +72,25 @@ def parse_yaml_text(text: str) -> dict | None:
     return _parse_yaml_fallback(text)
 
 
+def parse_markdown_frontmatter(md_path: Path) -> tuple[dict | None, str]:
+    """Extract and parse YAML frontmatter and body from a Markdown file."""
+    content = md_path.read_text(encoding="utf-8")
+    match = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", content, re.DOTALL)
+    if not match:
+        return None, content
+    try:
+        parsed = parse_yaml_text(match.group(1))
+        if not isinstance(parsed, dict):
+            return None, match.group(2)
+        return parsed, match.group(2)
+    except Exception:
+        return None, match.group(2)
+
+
 def parse_skill_frontmatter(skill_md_path: Path) -> dict | None:
     """Extract and parse the YAML frontmatter from a SKILL.md file."""
-    content = skill_md_path.read_text(encoding="utf-8")
-    match = re.match(r"^---\s*\n(.*?)\n---", content, re.DOTALL)
-    if not match:
-        return None
-    try:
-        return parse_yaml_text(match.group(1))
-    except Exception:
-        return None
+    frontmatter, _ = parse_markdown_frontmatter(skill_md_path)
+    return frontmatter
 
 
 def validate_against_schema(data: dict, schema: dict, source: str) -> list[str]:
@@ -137,8 +148,43 @@ def lint_skill_content(path: Path, frontmatter: dict) -> list[str]:
     if "triggers:" in content:
         warnings.append(
             "  ℹ 'triggers:' found — this is a community convention, not the official spec. "
-            "Antigravity triggers on 'description' semantically. See docs/antigravity-reference.md"
+            "Antigravity triggers on 'description' semantically. See docs/doc-reference.md"
         )
+
+    byte_size = path.stat().st_size
+    if byte_size > MAX_SKILL_BYTES:
+        warnings.append(
+            f"  ⚠ SKILL.md is {byte_size} bytes (exceeds {MAX_SKILL_BYTES}-byte Antigravity limit) — "
+            "move deep reference content into references/ for progressive disclosure"
+        )
+
+    return warnings
+
+
+def lint_native_agent_content(path: Path, data: dict, body: str) -> list[str]:
+    """Validate skill path references, body presence, and subagent reply tool setup."""
+    warnings = []
+
+    for skill_ref in data.get("skills", []):
+        if skill_ref.startswith("//"):
+            resolved = (REPO_ROOT / skill_ref[2:].lstrip("/")).resolve()
+        else:
+            resolved = (path.parent / skill_ref).resolve()
+        if not resolved.exists():
+            warnings.append(
+                f"  ⚠ skills entry '{skill_ref}' does not exist (resolved: {resolved})"
+            )
+
+    if len(body.strip()) < 20:
+        warnings.append("  ⚠ agent Markdown body is empty or too short — add role instructions")
+
+    if data.get("excludeDefaultComponents") and data.get("subagent", True):
+        tools = set(data.get("tools", []))
+        if "send_message" not in tools:
+            warnings.append(
+                "  ⚠ excludeDefaultComponents=true on a subagent without 'send_message' in tools "
+                "prevents the subagent from reporting back to its parent"
+            )
 
     return warnings
 
@@ -203,18 +249,44 @@ def validate_skills(schema: dict, verbose: bool) -> int:
     return failures
 
 
-def validate_agents(schema: dict, verbose: bool) -> int:
-    """Return count of failures."""
+def validate_agents(legacy_schema: dict, native_schema: dict, verbose: bool) -> int:
+    """Validate both native Markdown agents (*.md / */agent.md) and legacy *.yaml blueprints."""
     failures = 0
 
-    agent_files = list(AGENTS_DIR.glob("*.yaml")) if AGENTS_DIR.exists() else []
-    if not agent_files:
-        print(f"{YELLOW}No agent .yaml files found under {AGENTS_DIR}{RESET}")
+    native_files = (
+        sorted(set(AGENTS_DIR.glob("*.md")) | set(AGENTS_DIR.glob("*/agent.md")))
+        if AGENTS_DIR.exists()
+        else []
+    )
+    legacy_files = sorted(AGENTS_DIR.glob("*.yaml")) if AGENTS_DIR.exists() else []
+
+    if not native_files and not legacy_files:
+        print(f"{YELLOW}No agent definitions found under {AGENTS_DIR}{RESET}")
         return 0
 
-    print(f"\n{BOLD}Agents ({len(agent_files)} found){RESET}")
+    print(f"\n{BOLD}Agents ({len(native_files)} native .md, {len(legacy_files)} legacy .yaml){RESET}")
 
-    for agent_path in sorted(agent_files):
+    for agent_path in native_files:
+        rel = agent_path.relative_to(REPO_ROOT)
+        frontmatter, body = parse_markdown_frontmatter(agent_path)
+
+        if frontmatter is None:
+            print(f"{RED}✗{RESET} {rel}  — missing or invalid YAML frontmatter")
+            failures += 1
+            continue
+
+        errors = validate_against_schema(frontmatter, native_schema, str(rel))
+        warnings = lint_native_agent_content(agent_path, frontmatter, body)
+
+        ok = len(errors) == 0
+        if not ok:
+            failures += 1
+
+        result_line(ok, str(rel), errors, verbose)
+        for w in warnings:
+            print(f"  {YELLOW}{w}{RESET}")
+
+    for agent_path in legacy_files:
         rel = agent_path.relative_to(REPO_ROOT)
 
         try:
@@ -229,7 +301,7 @@ def validate_agents(schema: dict, verbose: bool) -> int:
             failures += 1
             continue
 
-        errors = validate_against_schema(data, schema, str(rel))
+        errors = validate_against_schema(data, legacy_schema, str(rel))
         warnings = lint_agent_content(agent_path, data)
 
         ok = len(errors) == 0
@@ -290,6 +362,7 @@ def main():
 
     skill_schema = load_schema(SKILL_SCHEMA_PATH)
     agent_schema = load_schema(AGENT_SCHEMA_PATH)
+    native_agent_schema = load_schema(NATIVE_AGENT_SCHEMA_PATH)
 
     total_failures = 0
 
@@ -301,7 +374,7 @@ def main():
         total_failures += validate_skills(skill_schema, args.verbose)
 
     if not args.skills_only:
-        total_failures += validate_agents(agent_schema, args.verbose)
+        total_failures += validate_agents(agent_schema, native_agent_schema, args.verbose)
 
     print()
     if total_failures == 0:

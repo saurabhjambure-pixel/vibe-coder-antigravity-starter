@@ -33,9 +33,14 @@ Skills are **on-demand** — unlike a System Prompt which is always loaded, a Sk
 
 Antigravity achieves automatic skill selection through Semantic Triggering, where the agent compares the user's natural language input against the description field in the SKILL.md metadata. You don't invoke skills by name — the agent matches them from your description.
 
-### Skill Scopes
+### Skill & Agent Scopes
 
-Skills can be defined at two scopes: Workspace Scope, located in `<workspace-root>/.agents/skills/`, available only within the specific project; and Global Scope, located in `~/.gemini/antigravity/skills/`, available across all projects on the user's machine.
+Customizations can be defined at two scopes: **Workspace Scope**, located in `<workspace-root>/.agents/` (skills, agents, rules, plugins, hooks), available within the specific project; and **Global Scope**, located in `~/.gemini/config/` (e.g., `~/.gemini/config/skills/`, `~/.gemini/config/agents/`, `~/.gemini/config/plugins/`), available across all projects on the user's machine.
+
+### Skill Invocation, Budgets & Slash Commands
+
+- **Slash Commands**: Workspace, user, and plugin skills automatically appear under `/<skill-name>` unless hidden via `user-invocable: false` or `disable-slash-command: true`.
+- **Customization Budget**: Active user skills share an aggregate customization budget (20,000 tokens alongside custom subagents and workflows), and individual `SKILL.md` files are capped at 24,000 bytes—use `references/` and `scripts/` for progressive disclosure.
 
 ### Permission System
 
@@ -74,8 +79,11 @@ description: One sentence describing when the agent should use this skill. This 
 
 | Field | Required | Notes |
 |---|---|---|
-| `name` | ✅ Yes | Unique identifier, kebab-case |
+| `name` | ✅ Yes | Unique identifier, kebab-case (optional in raw Antigravity if matching folder name) |
 | `description` | ✅ Yes | The semantic trigger — the most important field |
+| `disable-slash-command` | Optional | When `true`, hides from `/` menu and blocks manual `/<skill-name>` while keeping auto-discovery |
+| `user-invocable` | Optional | When `false`, hides the skill from the user's `/` slash menu |
+| `allowed-tools` | Optional | Pre-approves listed tool names when the skill is active |
 
 > **Note:** Some tutorials show a `triggers:` list field in frontmatter. This is a community pattern, not part of the official spec. The official mechanism relies entirely on the `description` field for semantic matching. Use `description` as your primary trigger signal.
 
@@ -106,7 +114,8 @@ The design is intentionally simple, relying on widely understood formats like Ma
 | `.agents/hooks.json` | ✅ Canonical | Native lifecycle hooks (`PreToolUse`, `PostToolUse`, `Stop`) executing shell commands with JSON I/O |
 | `.agents/plugins/<name>/plugin.json` | ✅ Canonical | Deployable bundles containing skills, rules, hooks, and MCP servers |
 | `.agents/skills.json` | ✅ Canonical | Declarative JSON configuration for skill paths and inclusion/exclusion rules |
-| `.agents/agents/<name>.yaml` | ⚠️ Architecture Blueprint | In Antigravity, subagents are spawned dynamically (`invoke_subagent`, `define_subagent`) or via slash commands (`/teamwork-preview`, `/boost`). These YAML files serve as structured role definitions and prompt blueprints. |
+| `.agents/agents/<name>.md` (or `<name>/agent.md`) | ✅ Canonical | Native file-based custom agents & subagents with YAML frontmatter (`name`, `description`, `model`, `tools`, `skills`, `mainAgent`, `subagent`, `commandExecutionPolicy`) + Markdown instructions, or registered via `.agents/agents.json`. |
+| `.agents/agents/<name>.yaml` | ⚠️ Legacy Blueprint | Earlier community YAML blueprint retained for backward compatibility (`schema/agent.schema.json`). |
 | `artifacts/` directory | ✅ Aligned with platform | Native Antigravity Artifacts (Markdown, JSON, interactive HTML Generative UI) |
 
 ---

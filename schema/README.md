@@ -9,8 +9,9 @@ Validation schemas and tooling for Antigravity skill and agent configs.
 | File | Purpose |
 |---|---|
 | `skill.schema.json` | JSON Schema (Draft 7) for SKILL.md frontmatter |
-| `agent.schema.json` | JSON Schema (Draft 7) for agent.yaml files |
-| `validate.py` | CLI validator — runs both schemas against all files |
+| `native-agent.schema.json` | JSON Schema (Draft 7) for native Antigravity custom agent `.md` / `agent.md` frontmatter |
+| `agent.schema.json` | JSON Schema (Draft 7) for legacy `agent.yaml` blueprints |
+| `validate.py` | CLI validator — runs schemas against rules, hooks, skills, and agents |
 | `pre-commit-hook.sh` | Git hook — blocks commits with invalid configs |
 | `ci-validate.yml` | GitHub Actions workflow — runs on every PR |
 
@@ -65,14 +66,33 @@ cp schema/ci-validate.yml .github/workflows/validate.yml
 | `version` | optional | semver format (e.g. `1.0.0`) |
 | `author` | optional | string, max 80 chars |
 | `tags` | optional | array of kebab-case strings |
+| `disable-slash-command` | optional | boolean — hides from `/` menu and blocks manual `/<skill-name>` |
+| `user-invocable` | optional | boolean — hides from user `/` menu when `false` |
+| `allowed-tools` | optional | tool list (array or string) pre-approved when skill is active |
 
 **Content-level checks (beyond schema):**
 - Must have an `## Instructions` section
 - Must have a `## Guardrails` section
 - Description must not simply repeat the skill name
+- Warns if `SKILL.md` exceeds 24,000 bytes (Antigravity skill body limit)
 - Warns if `triggers:` is present (community extension, not official spec)
 
-### agent.yaml
+### Native Custom Agent (`agents/<name>.md` or `agents/<name>/agent.md`)
+
+| Field | Required | Rule |
+|---|---|---|
+| `name` | ✅ | Unique agent identifier, 2–60 chars |
+| `description` | ✅ | Delegation trigger summary, 20–1000 chars |
+| `model` | optional | `inherit`, `flash`, `pro`, or explicit model name |
+| `tools` | optional | Explicit list of permitted built-in or MCP tools |
+| `skills` | optional | Relative or `//`-prefixed paths to skills |
+| `mainAgent` | optional | boolean — selectable as primary agent |
+| `subagent` | optional | boolean — invokable via `invoke_subagent` |
+| `excludeDefaultComponents` | optional | boolean — omits default prompt/tools |
+| `commandExecutionPolicy` | optional | `off`, `auto`, `eager`, or `sandbox` |
+| `mcpServers` | optional | Agent-scoped MCP server configuration |
+
+### Legacy `agent.yaml` (Blueprint)
 
 | Field | Required | Rule |
 |---|---|---|
@@ -117,4 +137,4 @@ Schemas are grounded in the official Antigravity documentation:
 - Skills format: [antigravity.google/docs/skills](https://antigravity.google/docs/skills)
 - Skills codelab: [codelabs.developers.google.com/getting-started-with-antigravity-skills](https://codelabs.developers.google.com/getting-started-with-antigravity-skills)
 
-See `docs/antigravity-reference.md` for a full map of which conventions are official vs. community patterns.
+See `docs/doc-reference.md` for a full map of official Antigravity specs vs. community conventions.

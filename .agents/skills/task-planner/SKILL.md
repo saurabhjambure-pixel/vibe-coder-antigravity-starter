@@ -23,11 +23,11 @@ Decompose high-level engineering and product goals into atomic, dependency-aware
 1. **Clarify Acceptance Criteria**: Identify the core goal, constraints, and non-negotiables.
 2. **Decompose into Atomic Steps**: Break the workflow into 3-7 discrete tasks. Each task must have:
    - Unique ID
-   - Responsible Role (e.g. `Architect`, `Developer`, `Validator`)
+   - Responsible Role (matching `.agents/agents/*.md` custom agents such as `planner`, `implementer`, `validator`, or specialized subagent roles)
    - Explicit dependencies (`depends_on: [id]`)
    - Defined target artifact path (e.g., `artifacts/tasks.json` or `artifacts/output.md`)
-3. **Map Dependencies**: Ensure topological ordering so upstream prerequisites complete before downstream dependents.
-4. **Export Artifact**: Write the plan into `artifacts/tasks.json` (or your active artifact directory) following the schema.
+3. **Map Dependencies & Progress**: Ensure topological ordering so upstream prerequisites complete before downstream dependents, and mirror active checklist state with `update_steps`.
+4. **Delegate & Export Artifact**: Write the plan into `artifacts/tasks.json` (or your active artifact directory) following the schema, then dispatch independent subtasks via `invoke_subagent` (or `/teamwork` / `/swarm` for large parallel campaigns; inspect agents via `/agents`).
 
 For advanced orchestration topologies (Pipeline, Broadcast, Validation Loop), see [references/patterns.md](./references/patterns.md).
 

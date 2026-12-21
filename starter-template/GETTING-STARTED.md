@@ -18,9 +18,10 @@ your-project/
 ├── AGENTS.md                  ← Workspace rules loaded automatically
 ├── .agentconfig               ← Permission allow/deny lists
 ├── .agents/
+│   ├── agents/                ← Native custom agents (planner.md, data-agent.md, validator.md)
 │   ├── hooks.json             ← Native lifecycle hooks
 │   ├── hooks/security_guard.py
-│   └── skills/                ← Reusable skills
+│   └── skills/                ← Reusable skills (SKILL.md)
 └── artifacts/                 ← Outputs land here
 ```
 

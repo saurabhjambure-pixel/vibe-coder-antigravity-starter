@@ -32,9 +32,12 @@ One-page reference for building reliable multi-agent systems with Google Antigra
 
 Use Antigravity's native chat shortcuts:
 - `/goal`: Launch a long-running autonomous task with automatic retry and verification.
-- `/teamwork-preview`: Coordinate parallel specialist subagents working together.
+- `/teamwork`: Coordinate parallel specialist subagents working together.
+- `/swarm`: Orchestrate a multi-agent team on a shared message board.
+- `/agents`: Open the Agent Manager to inspect and switch custom agents.
 - `/boost`: Deep strategic planning with multi-perspective verification.
 - `/grill-me`: Interactive alignment interview to resolve design decisions before coding.
+- `/learn`: Persist session fixes or conventions into reusable rules or skills.
 
 ---
 
@@ -63,6 +66,7 @@ Antigravity natively runs `.agents/hooks.json` to inspect `run_command` calls be
 ├── AGENTS.md                  ← Project-wide workspace rules
 ├── antigravity.yaml           ← Security allow/deny permission policy
 ├── .agents/
+│   ├── agents/                ← Native custom agents (planner.md, implementer.md, validator.md)
 │   ├── hooks.json             ← Lifecycle hooks configuration
 │   ├── hooks/security_guard.py ← PreToolUse hook adapter
 │   └── skills/                ← Modular skills directory

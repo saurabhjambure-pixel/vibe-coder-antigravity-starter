@@ -27,8 +27,8 @@ Guides the construction of standalone, zero-build interactive web applications a
    - Implement clear state toggles (e.g. tabs, filters, modal drawers) using vanilla JavaScript or Alpine.js.
 3. **Responsive Design**:
    - Ensure the UI looks great in both standard desktop and compact sidebar panels.
-4. **Save Artifact**:
-   - Output to the artifact directory or `artifacts/prototype.html`.
+4. **Save or Render Artifact**:
+   - Output to `<appDataDir>/brain/<conversation-id>/prototype.html` (or `artifacts/prototype.html`) for standalone interactive preview, or use inline HTML widgets when supported by the conversation surface.
 
 For UI component layout blueprints, see [references/widget_patterns.md](./references/widget_patterns.md).
 

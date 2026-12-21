@@ -4,11 +4,15 @@ on:
   push:
     paths:
       - ".agents/skills/**/SKILL.md"
+      - ".agents/agents/*.md"
+      - ".agents/agents/*/agent.md"
       - ".agents/agents/*.yaml"
       - "schema/**"
   pull_request:
     paths:
       - ".agents/skills/**/SKILL.md"
+      - ".agents/agents/*.md"
+      - ".agents/agents/*/agent.md"
       - ".agents/agents/*.yaml"
       - "schema/**"
 

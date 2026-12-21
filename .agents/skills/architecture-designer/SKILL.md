@@ -23,9 +23,9 @@ Produces structured architectural blueprints, component diagrams, entity models,
 1. **System Boundaries**: Identify external actors, client applications, and service dependencies.
 2. **Component Architecture**: Specify packages/modules, public APIs, and data boundaries.
 3. **Data Schemas**: Document entities, primary keys, relationships, and serialization formats.
-4. **Mermaid Diagrams**: Create clear, syntactically valid Mermaid diagrams (Flowcharts, Class Diagrams, or Sequence Diagrams).
+4. **Mermaid Diagrams**: Create clear, syntactically valid Mermaid diagrams using Antigravity-supported types (`flowchart TD`/`LR`, `sequenceDiagram`, `stateDiagram-v2`, `classDiagram`, `erDiagram`, or `xychart-beta`).
    - See [references/mermaid_guide.md](./references/mermaid_guide.md) for Antigravity-supported diagram syntax.
-5. **Write Artifact**: Save output to `artifacts/architecture.md`.
+5. **Write Artifact**: Save output to `artifacts/architecture.md` (or `<appDataDir>/brain/<conversation-id>/architecture.md`).
 
 ## Output Format
 
@@ -54,6 +54,6 @@ graph TD
 ```
 
 ## Guardrails
-- Quote special characters in Mermaid node labels (e.g. `id["Node (detail)"]`).
+- Quote special characters in Mermaid node labels (e.g. `id["Node (detail)"]`) and avoid HTML tags inside labels.
 - Never introduce cyclic or untyped component dependencies.
 - Keep components modular and single-responsibility.
